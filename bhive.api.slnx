@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="bhive.api/bhive.api.csproj" />
+  <Project Path="bhive.application/bhive.application.csproj" />
+  <Project Path="bhive.domain/bhive.domain.csproj" />
+  <Project Path="bhive.infrastructure/bhive.infrastructure.csproj" />
+  <Project Path="bhive.sharedKernel/bhive.sharedKernel.csproj" />
+</Solution>
