@@ -1,3 +1,8 @@
+using bhive.application;
+using bhive.infrustructure;
+using Serilog;
+
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -10,7 +15,8 @@ builder.Services
     .AddApplication()
     .AddInfrustructure();
 
-builder.Host.UseSerilog((ContextBoundObject, configuration) => configuration.ReadFrom.Configuration(context.Configuration));
+builder.Host.UseSerilog((context, configuration) => 
+configuration.ReadFrom.Configuration(context.Configuration));
 
 var app = builder.Build();
 
