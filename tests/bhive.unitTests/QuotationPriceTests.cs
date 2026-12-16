@@ -12,7 +12,7 @@ public class QuotationPriceTests
     [InlineData(2500001, 200000)]
     public void Initial_discount_applies_only_above_threshold(int subtotalCents, int discountCents)
     {
-        var price = new QuotationPrice([new(1, subtotalCents / 100m)], DiscountRule.InitialAgencyRule);
+        var price = new QuotationPrice([new(1, subtotalCents / 100m)], new DiscountRule(25_000m, 8m));
         Assert.Equal(discountCents / 100m, price.Discount);
     }
 
@@ -20,7 +20,7 @@ public class QuotationPriceTests
     public void Prices_are_independent_of_other_company_settings()
     {
         QuotationLine[] lines = [new(2, 100_000), new(1, 50_000)];
-        var quoted = new QuotationPrice(lines, DiscountRule.InitialAgencyRule);
+        var quoted = new QuotationPrice(lines, new DiscountRule(25_000m, 8m));
         var custom = new QuotationPrice(lines, new DiscountRule(100_000, 10));
         var disabled = new QuotationPrice(lines, null);
 

@@ -2,8 +2,6 @@ namespace bhive.domain.Pricing;
 
 public sealed record DiscountRule
 {
-    public static DiscountRule InitialAgencyRule { get; } = new(25_000m, 8m);
-
     public decimal Threshold { get; }
     public decimal Percentage { get; }
 
