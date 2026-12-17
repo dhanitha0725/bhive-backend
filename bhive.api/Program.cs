@@ -1,5 +1,5 @@
 using bhive.application;
-using bhive.infrustructure;
+using bhive.infrastructure;
 using Serilog;
 
 
@@ -13,7 +13,7 @@ builder.Services.AddOpenApi();
 
 builder.Services
     .AddApplication()
-    .AddInfrustructure();
+    .AddInfrastructure(builder.Configuration);
 
 builder.Host.UseSerilog((context, configuration) => 
 configuration.ReadFrom.Configuration(context.Configuration));
@@ -24,6 +24,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapHealthChecks("/health/database");
 }
 
 app.UseSerilogRequestLogging();

@@ -64,7 +64,7 @@ Keep the existing runtime projects. Identity is a capability across the API, App
 | --- | --- |
 | `bhive.api` | `Program.cs` for authentication, tenant resolution, and authorization order. `Authentication/AuthenticationRegistration.cs` for the chosen scheme and claim mapping. `Tenancy/TenantResolutionMiddleware.cs` for tenant routes. `Controllers/MeController.cs` for the first authenticated check, with a tenant-scoped endpoint following it. |
 | `bhive.application` | `Tenancy/ActorIdentity.cs`, `TenantScope.cs`, and `ITenantMembershipReader.cs`. Add company access checks to the first tenant-aware use case. Keep ASP.NET and JWT types at the API boundary. |
-| `bhive.infrastructure` | Rename the existing `DependencyInjection.cs` registration to `AddInfrastructure` and register the data source and adapters. Add `Tenancy/DapperTenantMembershipReader.cs`, `Persistence/TenantDbSession.cs`, and `Persistence/Migrations/001_tenants_and_memberships.sql`. Add the first module's queries alongside its adapter. |
+| `bhive.infrastructure` | Use the data source registered by `AddInfrastructure`. Add the membership reader and a versioned identity migration after the tenant and discount-rule migration. Add SQL adapters as features need them. |
 | `bhive.domain` | No initial sign-in files. Add business entities and invariants when implementing the first workflow. |
 
 ```mermaid

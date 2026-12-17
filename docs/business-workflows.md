@@ -28,7 +28,7 @@ Preserve the accepted price. Add revision or modification charges as itemized ex
 
 ## Pricing decisions
 
-The initial agency rule gives 8% off the entire eligible subtotal strictly above LKR 25,000. At exactly LKR 25,000 the discount is zero. Support one optional rule per company with configurable threshold and percentage. The first implementation rounds each line and then the discount to two decimal places using midpoint rounding away from zero. This rounding convention is a working assumption.
+Each company can configure one optional rule with a threshold and percentage. A rule applies to the entire eligible subtotal when the subtotal strictly exceeds its threshold. For example, a company can configure 8% above LKR 25,000. At exactly that amount the example discount is zero. The first implementation rounds each line and then the discount to two decimal places using midpoint rounding away from zero. This rounding convention is a working assumption.
 
 Later allow the owner to choose a metric (subtotal or workload units), comparison, threshold and benefit (percentage or fixed LKR amount). Validate inputs against these supported options. Define how workload units combine and how competing rules interact before enabling multiple rules. Keep the original calculation on each document when settings change.
 
@@ -71,5 +71,7 @@ The company receives an advance in January, issues the invoice in February and r
 - **Document counts** show saved quotations and issued invoices separately. Show the amount invoiced by issue date. Avoid combining quotations and invoices into a sales total.
 
 ## Choices to confirm
+
+Phase 1 implements draft revision and quotation issuance, acceptance, decline and expiry in the domain. Issuing a quotation freezes its lines and prices. Invoice pricing takes either the accepted quotation snapshot or a direct bill's selected rule. Draft fees are rounded to two decimals and added outside the service discount. Invoice issuance locks fees and requires a due date on or after the issue date. Application orchestration and SQL will enforce single-invoice conversion across requests.
 
 Review sample documents for numbering, payment terms, fields and layout. Confirm the advance request format and rounding convention. Recurring billing, refunds and historical data migration still need explicit scope decisions.
