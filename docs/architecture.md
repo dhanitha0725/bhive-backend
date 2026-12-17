@@ -1,6 +1,6 @@
 # BhiVE backend architecture
 
-BhiVE starts with one marketing agency and is intended to serve more agencies from the same product. Its initial capabilities are quotations, invoicing, reporting, and an AI question-answering dashboard. PostgreSQL with Dapper and explicit SQL is the chosen persistence stack. The other defaults below are proposals for the first implementation phase.
+BhiVE starts with one marketing agency and is intended to serve more agencies from the same product. Its initial capabilities are quotations, invoicing, reporting, and an AI question-answering dashboard. PostgreSQL uses EF Core for business writes and Dapper for standalone reads. Versioned SQL owns schema changes.
 
 ## One deployable API with feature modules
 
@@ -10,7 +10,7 @@ Use the existing .NET 10 projects and organize code by feature inside each layer
 | --- | --- |
 | `bhive.domain` | Business state, invariants, and pure calculations, grouped by module. |
 | `bhive.application` | Commands, queries, handlers, validators, and the ports those use cases need. For example, `Quotations/CreateQuotation` holds the command, handler, and validator. |
-| `bhive.infrastructure` | PostgreSQL, Npgsql, Dapper queries, SQL migrations, document storage, and external provider adapters. |
+| `bhive.infrastructure` | PostgreSQL, Npgsql, EF Core writes, Dapper queries, SQL migrations, document storage, and external provider adapters. |
 | `bhive.api` | HTTP contracts, verified identity, middleware, and composition in `Program.cs`. |
 | `bhive.sharedKernel` | Optional home for small, stable concepts once multiple modules actually share them. |
 
@@ -32,10 +32,20 @@ In HTTP, authenticate before tenant resolution and use authorization before disp
 
 See [PostgreSQL development setup](postgresql.md) for the first migration, runtime grants, connection configuration and company discount examples.
 
+### EF Core write path
+
+The scoped `ApplicationDbContext`, EF mappings and write adapters live in Infrastructure. Application owns use cases and their persistence contracts. Domain owns calculations and state transitions. `AddInfrastructure` supplies the same Npgsql data source to EF Core and Dapper. [DbContext lifetime](https://learn.microsoft.com/en-us/ef/core/miscellaneous/configuring-dbcontext) · [Npgsql EF Core provider](https://www.npgsql.org/efcore/)
+
+Keep each entity mapping in its own `IEntityTypeConfiguration<T>` class under `Persistence/Configurations`. The context discovers those configurations from the Infrastructure assembly. [EF Core model configuration](https://learn.microsoft.com/en-us/ef/core/modeling)
+
+The scoped context tracks changes as the unit of work. The current write adapter owns the explicit tenant transaction that spans its first SQL command through commit. Introduce an Application transaction contract when a use case needs to coordinate multiple persistence adapters under one boundary. [EF Core context lifetime](https://learn.microsoft.com/en-us/ef/core/miscellaneous/configuring-dbcontext) · [EF Core transactions](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
+
+Migration 002 gives the runtime role permission to insert and update discount rules. The write adapter sets tenant scope inside its transaction, then takes a per-tenant transaction lock to serialize competing saves, including first inserts. After commit, Dapper can read the result. Exposing a write endpoint depends on verified owner membership. [EF Core transactions](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
+
 - Start with a shared PostgreSQL database and shared tables, assuming the initial customers accept that isolation model. Use Npgsql for connection pooling and transactions, and Dapper for parameterized SQL and result mapping. Keep connection secrets in .NET User Secrets locally and in the deployment secret store when hosted. Keep versioned SQL migrations in Infrastructure and apply them from a deployment step using a separate database role. [Npgsql basic usage](https://www.npgsql.org/doc/basic-usage.html) · [Dapper](https://github.com/DapperLib/Dapper)
 - Every tenant-owned row has a required `tenant_id`. Include it in tenant-local unique constraints and foreign keys. For example, invoice numbers are unique within a tenant, and a quotation can reference only a customer owned by that tenant. Scope each tenant-owned read, write, and join in SQL and bind scope from the verified request context. Dapper executes the SQL supplied by the adapter.
 - Add PostgreSQL row-level security to tenant-owned business tables as a second control. Run the API under a role that neither owns those tables nor has `BYPASSRLS`. Use read and write policies that deny access when tenant context is absent. Set verified tenant context for the database transaction and use the same connection and transaction for its queries. Test pooled connection reuse and isolation using the real API role. Revisit database-per-tenant if customer contracts require stronger isolation. [PostgreSQL row security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
-- Let the use case define what must commit together. Execute those Dapper statements on one Npgsql connection and transaction. Commit on success and roll back on a returned failure, cancellation, or exception. For a required post-commit effect such as sending an issued quotation, save an outbox entry in the same transaction and deliver it through an idempotent worker. RMS's `CreateReservationCommandHandler.Handle` shows why the distinction matters. It uses several saves in one transaction and schedules expiration before the final commit. In BhiVE, work that depends on committed data should become visible after commit.
+- Let the use case define what must commit together. Use one EF context and database transaction for a command. If a command needs Dapper before commit, pass it that connection and transaction. Commit on success and roll back on failure. For a required post-commit effect such as sending an issued quotation, save an outbox entry in the same transaction and deliver it through an idempotent worker. RMS's `CreateReservationCommandHandler.Handle` shows why the distinction matters. It uses several saves in one transaction and schedules expiration before the final commit.
 
 ## Customize within explicit extension points
 

@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace bhive.infrastructure.Persistence;
 
-internal sealed class PostgresDiscountRuleReader(   dataSource) : IDiscountRuleReader
+internal sealed class PostgresDiscountRuleReader(NpgsqlDataSource dataSource) : IDiscountRuleReader
 {
     public async Task<DiscountRule?> GetAsync(Guid tenantId, CancellationToken cancellationToken)
     {
