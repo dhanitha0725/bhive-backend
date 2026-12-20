@@ -1,5 +1,5 @@
 using System.Data;
-using bhive.application.Pricing;
+using bhive.application.Interfaces;
 using bhive.domain.Pricing;
 using Microsoft.EntityFrameworkCore;
 

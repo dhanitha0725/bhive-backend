@@ -1,6 +1,6 @@
 using bhive.domain.Pricing;
 
-namespace bhive.application.Pricing;
+namespace bhive.application.Interfaces;
 
 public interface IDiscountRuleReader
 {

@@ -1,3 +1,4 @@
+using bhive.api.Authentication;
 using bhive.application;
 using bhive.infrastructure;
 using Serilog;
@@ -10,7 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-
+builder.Services.AddApiAuthentication(builder.Configuration);
 builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration);
@@ -31,8 +32,11 @@ app.UseSerilogRequestLogging();
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;

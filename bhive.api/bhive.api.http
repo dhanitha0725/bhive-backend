@@ -1,6 +1,24 @@
-@bhive.api_HostAddress = http://localhost:5158
+@api = https://localhost:7112
+@tenant = 11111111-1111-1111-1111-111111111111
+@accessToken = REPLACE_WITH_LOCAL_ACCESS_TOKEN
 
-GET {{bhive.api_HostAddress}}/weatherforecast/
+GET {{api}}/me
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
 ###
+
+GET {{api}}/tenants/{{tenant}}/discount-rule
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+###
+
+PUT {{api}}/tenants/{{tenant}}/discount-rule
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "threshold": 42000,
+  "percentage": 8
+}

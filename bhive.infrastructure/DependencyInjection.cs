@@ -1,5 +1,5 @@
-﻿
-using bhive.application.Pricing;
+
+using bhive.application.Interfaces;
 using bhive.infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -27,6 +27,7 @@ public static class DependencyInjection
             (provider, options) => options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
         services.AddScoped<IDiscountRuleReader, PostgresDiscountRuleReader>();
         services.AddScoped<IDiscountRuleWriter, PostgresDiscountRuleWriter>();
+        services.AddScoped<ITenantMembershipReader, PostgresTenantMembershipReader>();
         healthChecks.AddCheck<PostgresHealthCheck>("postgresql", timeout: TimeSpan.FromSeconds(5));
         return services;
     }

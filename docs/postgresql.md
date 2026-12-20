@@ -3,7 +3,7 @@
 Use PostgreSQL 17 for local development. Infrastructure owns one Npgsql data source, which manages the pool. Dapper uses short-lived connections from that pool and binds SQL parameters. The API's Development environment exposes `GET /health/database`. A healthy response confirms that the configured runtime login can execute SQL.
 
 1. Create a new `bhive_dev` database in pgAdmin. Use your local database owner for migrations. Open the query tool on that database and apply [migration 001](../bhive.infrastructure/Persistence/Migrations/001_tenants_and_discount_rules.sql) once. To test from scratch, use a fresh database. The migration runs in one transaction.
-2. In pgAdmin, create a separate login role named `bhive_app` with a password. On `bhive_dev`, run the grants below as the database owner, then apply [migration 002](../bhive.infrastructure/Persistence/Migrations/002_discount_rule_write_grants.sql). If your database already uses the Dapper reader, apply only migration 002.
+2. In pgAdmin, create a separate login role named `bhive_app` with a password. On `bhive_dev`, run the grants below as the database owner, then apply [migration 002](../bhive.infrastructure/Persistence/Migrations/002_discount_rule_write_grants.sql) and [migration 003](../bhive.infrastructure/Persistence/Migrations/003_identity_and_memberships.sql) in order. On an existing database, apply the migrations you have yet to run. See the [authentication setup](authentication.md#connect-a-development-provider) for owner provisioning.
 3. Set the development connection string in .NET User Secrets or set the `ConnectionStrings__BhiVE` environment variable. Use the port configured in pgAdmin. Start the API and open `/health/database` on its Development HTTPS address.
 
 ```sql

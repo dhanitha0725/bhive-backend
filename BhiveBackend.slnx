@@ -5,4 +5,5 @@
   <Project Path="bhive.infrastructure/bhive.infrastructure.csproj" />
   <Project Path="bhive.sharedKernel/bhive.sharedKernel.csproj" />
   <Project Path="tests/bhive.unitTests/bhive.unitTests.csproj" />
+  <Project Path="tests/Api.IntegrationTests/Api.IntegrationTests.csproj" />
 </Solution>

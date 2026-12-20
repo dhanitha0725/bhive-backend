@@ -18,15 +18,19 @@ Keep `Application → Domain` and `Infrastructure → Application`. Keep API ref
 
 RMS uses `WebAPI/Program.cs` to register Application and Infrastructure. Its `Application/Abstractions/Interfaces/IBlobService.cs` takes `IFormFile`, which illustrates how an HTTP dependency can leak through a port despite inward project references. For BhiVE document storage, bind the upload in the API and pass only the content and metadata the application operation needs. RMS examples in this note were checked at commit `fd2aa24282946cbf29c64f920f0bfcc2c0bb9783`.
 
+## Application conventions
+
+Group Application use cases by feature and operation. For example, Pricing/GetDiscountRule contains GetDiscountRuleQuery.cs and GetDiscountRuleHandler.cs. Pricing/UpdateDiscountRule contains UpdateDiscountRuleCommand.cs, UpdateDiscountRuleHandler.cs and UpdateDiscountRuleValidator.cs. Keep DTOs under DTOs/<Subject>Dtos with the Dto suffix, such as DTOs/UserDtos/ExternalIdentityDto.cs. Put application ports in Interfaces. Keep HTTP bearer validation and scope policies in the API. Handlers check active membership through ITenantMembershipReader before tenant data access. Infrastructure implements the ports.
+
 ## Establish tenant scope before business work
 
 See [Authentication and tenant access](authentication.md) for the sign-in options, request flow, project layout, and first implementation steps.
 
 1. The API authenticates the actor. For external identity, identify users by the verified issuer and subject. A route such as `/tenants/{tenantId}/quotations` identifies the requested tenant. A membership lookup verifies the actor belongs to that active tenant through an active owner account.
-2. Build a scoped application-owned actor and tenant context. Keep the membership lookup separate from tenant business-data access so it can establish scope before the business context is created. Reject business operations with missing scope. Derive tenant ownership on writes from the verified context.
+2. Pass the verified ExternalIdentityDto and requested tenant ID to the handler. Keep the membership lookup separate from tenant business-data access so it can establish scope before the business context is created. Reject business operations with missing scope. Derive tenant ownership on writes from the verified context.
 3. All owner accounts have the same access within their company. Check the company’s enabled capabilities and ownership of each resource. Scope storage, caches and jobs by tenant.
 
-In HTTP, authenticate before tenant resolution and use authorization before dispatch. Put checks in the application entry point when both HTTP and jobs need them. A MediatR behavior can cover common checks for operations that opt in, with resource checks in the handler. Test missing credentials, wrong tenant and disabled entitlement separately. [ASP.NET Core bearer authentication](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication?view=aspnetcore-10.0)
+In HTTP, authenticate before tenant resolution and use authorization before dispatch. The Application handler enforces membership even for callers outside HTTP. A MediatR behavior can cover common checks for operations that opt in, with resource checks in the handler. Test missing credentials, wrong tenant and disabled entitlement separately. [ASP.NET Core bearer authentication](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication?view=aspnetcore-10.0)
 
 ## Use PostgreSQL with explicit tenant isolation
 
