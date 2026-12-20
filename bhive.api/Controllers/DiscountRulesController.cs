@@ -20,10 +20,7 @@ public sealed class DiscountRulesController(ISender sender) : ControllerBase
             return Forbid();
 
         var result = await sender.Send(new GetDiscountRuleQuery(identity, tenantId), cancellationToken);
-        if (!result.IsOwner)
-            return Forbid();
-
-        return result.Rule is null ? NotFound() : Ok(result.Rule);
+        return this.ToActionResult(result, Ok);
     }
 
     [HttpPut]
@@ -33,12 +30,6 @@ public sealed class DiscountRulesController(ISender sender) : ControllerBase
             return Forbid();
 
         var result = await sender.Send(new UpdateDiscountRuleCommand(identity, tenantId, request), cancellationToken);
-        if (!result.IsOwner)
-            return Forbid();
-
-        if (result.Errors is { } errors)
-            return ValidationProblem(new ValidationProblemDetails(errors));
-
-        return NoContent();
+        return this.ToActionResult(result, _ => NoContent());
     }
 }

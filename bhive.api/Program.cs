@@ -29,6 +29,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseSerilogRequestLogging();
+app.UseExceptionHandler(error => error.Run(context =>
+    Results.Problem(statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(context)));
 
 app.UseHttpsRedirection();
 

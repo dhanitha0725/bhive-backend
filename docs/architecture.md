@@ -22,6 +22,12 @@ RMS uses `WebAPI/Program.cs` to register Application and Infrastructure. Its `Ap
 
 Group Application use cases by feature and operation. For example, Pricing/GetDiscountRule contains GetDiscountRuleQuery.cs and GetDiscountRuleHandler.cs. Pricing/UpdateDiscountRule contains UpdateDiscountRuleCommand.cs, UpdateDiscountRuleHandler.cs and UpdateDiscountRuleValidator.cs. Keep DTOs under DTOs/<Subject>Dtos with the Dto suffix, such as DTOs/UserDtos/ExternalIdentityDto.cs. Put application ports in Interfaces. Keep HTTP bearer validation and scope policies in the API. Handlers check active membership through ITenantMembershipReader before tenant data access. Infrastructure implements the ports.
 
+### Expected failures and unexpected faults
+
+Application handlers return `Result<T>` for expected outcomes. Use `Success` with a DTO for reads or MediatR `Unit.Value` for a command without a response body. Check membership first so a denied caller cannot learn whether a rule exists or receive business validation feedback.
+
+The API maps `Forbidden` to 403, `NotFound` to 404 and `Validation` to 400 with field errors in `ResultMapping`. Controllers choose the success response (200 or 204 for pricing). ASP.NET Core owns binding and authentication failures. Keep domain guards for invalid use. Let unexpected faults propagate to `UseExceptionHandler`, which returns generic 500 Problem Details. Avoid catch-all blocks in handlers and adapters.
+
 ## Establish tenant scope before business work
 
 See [Authentication and tenant access](authentication.md) for the sign-in options, request flow, project layout, and first implementation steps.

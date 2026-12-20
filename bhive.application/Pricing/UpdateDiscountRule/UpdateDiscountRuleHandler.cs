@@ -8,20 +8,20 @@ namespace bhive.application.Pricing.UpdateDiscountRule;
 public sealed class UpdateDiscountRuleHandler(
     ITenantMembershipReader memberships,
     IValidator<UpdateDiscountRuleCommand> validator,
-    IDiscountRuleWriter writer) : IRequestHandler<UpdateDiscountRuleCommand, UpdateDiscountRuleResult>
+    IDiscountRuleWriter writer) : IRequestHandler<UpdateDiscountRuleCommand, Result<Unit>>
 {
-    public async Task<UpdateDiscountRuleResult> Handle(UpdateDiscountRuleCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> Handle(UpdateDiscountRuleCommand command, CancellationToken cancellationToken)
     {
         if (command.TenantId == Guid.Empty ||
             !await memberships.IsActiveOwnerAsync(command.Identity, command.TenantId, cancellationToken))
-            return new(false);
+            return new Result<Unit>.Forbidden();
 
         var validation = await validator.ValidateAsync(command, cancellationToken);
         if (!validation.IsValid)
-            return new(true, validation.ToDictionary());
+            return new Result<Unit>.Validation(validation.ToDictionary());
 
         var rule = new DiscountRule(command.Rule.Threshold!.Value, command.Rule.Percentage!.Value);
         await writer.SaveAsync(command.TenantId, rule, cancellationToken);
-        return new(true);
+        return new Result<Unit>.Success(Unit.Value);
     }
 }

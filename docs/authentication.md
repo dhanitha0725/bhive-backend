@@ -35,7 +35,7 @@ sequenceDiagram
     P-->>T: Membership result
     T-->>H: Active owner or deny
     alt Denied
-    H-->>A: Denied
+    H-->>A: Result.Forbidden
     A-->>C: 403
     else Active owner
     H->>D: Request tenant-scoped discount rule
@@ -43,7 +43,7 @@ sequenceDiagram
     D->>P: Run parameterized SQL under row-level security
     P-->>D: Tenant rows
     D-->>H: Query result
-    H-->>A: Rule or missing
+    H-->>A: Result.Success or Result.NotFound
     A-->>C: 200 or 404
     end
 ```

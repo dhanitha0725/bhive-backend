@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using bhive.application;
+using bhive.application.DTOs.PricingDtos;
 using bhive.application.DTOs.UserDtos;
 using bhive.application.Interfaces;
 using bhive.application.Pricing.GetDiscountRule;
@@ -53,10 +55,9 @@ public sealed class AuthenticationTests(AuthenticationApiFactory factory) : ICla
         var actor = new ExternalIdentityDto("https://issuer.test", "owner-a");
         var other = AuthenticationApiFactory.CompanyB;
         var read = await sender.Send(new GetDiscountRuleQuery(actor, other));
-        Assert.False(read.IsOwner);
-        Assert.Null(read.Rule);
-        var write = await sender.Send(new UpdateDiscountRuleCommand(actor, other, new(100m, 1m)));
-        Assert.False(write.IsOwner);
+        Assert.IsType<Result<DiscountRuleDto>.Forbidden>(read);
+        var write = await sender.Send(new UpdateDiscountRuleCommand(actor, other, new(-1m, 1m)));
+        Assert.IsType<Result<Unit>.Forbidden>(write);
     }
 
     [Theory]
@@ -73,6 +74,34 @@ public sealed class AuthenticationTests(AuthenticationApiFactory factory) : ICla
         using var response = await owner.PutAsJsonAsync(route, new { threshold, percentage });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ValidationProblemDetails>();
+        var field = threshold is null or < 0 or >= 1e16 ? "Threshold" : "Percentage";
+        Assert.NotEmpty(problem!.Errors[field]);
+    }
+
+    [Theory]
+    [InlineData(false, HttpStatusCode.NotFound)]
+    [InlineData(true, HttpStatusCode.InternalServerError)]
+    public async Task Missing_rule_and_unexpected_fault_have_distinct_responses(bool fault, HttpStatusCode expected)
+    {
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton<IDiscountRuleReader>(new StubReader(fault))));
+        using var owner = factory.CreateOwnerClient();
+        using var client = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        client.DefaultRequestHeaders.Authorization = owner.DefaultRequestHeaders.Authorization;
+
+        using var response = await client.GetAsync($"/tenants/{AuthenticationApiFactory.CompanyA}/discount-rule");
+        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("private database details", body);
+        Assert.Equal((int)expected, System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("status").GetInt32());
+    }
+
+    private sealed class StubReader(bool fault) : IDiscountRuleReader
+    {
+        public Task<DiscountRule?> GetAsync(Guid tenantId, CancellationToken cancellationToken) =>
+            fault ? throw new InvalidOperationException("private database details") : Task.FromResult<DiscountRule?>(null);
     }
 
     [Fact]
